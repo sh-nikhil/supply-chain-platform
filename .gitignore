@@ -1,0 +1,26 @@
+# Build output (Maven puts compiled code here; never commit it)
+target/
+
+# IDE files (personal to each developer)
+.idea/
+*.iml
+.vscode/
+*.code-workspace
+
+# macOS
+.DS_Store
+
+# Secrets and local config: NEVER commit these
+.env
+*.env
+.aws/
+*.pem
+application-local.yml
+application-local.properties
+
+# AWS SAM build output
+.aws-sam/
+samconfig.toml
+
+# Logs
+*.log
