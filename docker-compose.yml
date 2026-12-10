@@ -1,0 +1,22 @@
+# Local development infrastructure.
+# Start:  docker compose up -d     Stop: docker compose down     Wipe data: docker compose down -v
+services:
+  postgres:
+    image: postgres:17-alpine          # same major version we'll use on Amazon RDS
+    container_name: scp-postgres
+    environment:
+      POSTGRES_DB: supplychain
+      POSTGRES_USER: scp
+      POSTGRES_PASSWORD: scp           # local-only password; real ones go in AWS Secrets Manager
+    ports:
+      - "5432:5432"                    # host:container, so the app on your Mac connects to localhost:5432
+    volumes:
+      - pgdata:/var/lib/postgresql/data  # keeps data when the container restarts
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U scp -d supplychain"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:
