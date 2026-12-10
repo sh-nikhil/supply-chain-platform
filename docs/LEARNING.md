@@ -56,6 +56,8 @@ One entry per step: **what** we did, **why** (and the alternative we didn't pick
 - **Status codes:** **400** bad input (field errors listed), **404** unknown id, **409** conflict with existing data (unique constraint), **500** unexpected (logged with a stack trace; the client gets a generic message, never SQL or stack traces).
 - **Why `ProblemDetail` (RFC 9457):** A standard JSON error shape (`type`, `title`, `status`, `detail` + extras like `errors[]`) that clients can parse the same way for every error. Extending `ResponseEntityExceptionHandler` gives the same format for Spring's built-in errors (missing header, malformed JSON, bad UUID).
 - **Gotcha I hit:** Without a handler, a not-found and a duplicate key both came back as **500**, and the 400 had no field details. Default Spring error handling is not an API contract.
+- **Review catches (PR #5):** (1) A typo in an enum (`"PURCHASE_ORDR"`) failed during JSON parsing, *before* `@Valid`, giving a vague "Failed to read request". Fixed by overriding `handleHttpMessageNotReadable` to report the field and the allowed values. (2) A SHIPMENT with a price was silently stored, which is misleading data. Fixed with a cross-field rule rejecting price/currency on non-PO types.
+- **Two failure stages:** JSON → object (Jackson, `HttpMessageNotReadableException`) and then object → rules (`@Valid`, `MethodArgumentNotValidException`). Both now return the same `errors[]` shape.
 - **Interview line:** *"All errors went through one @RestControllerAdvice that returned RFC 9457 Problem Details: 400 with per-field errors, 404, 409 for constraint conflicts, and a generic 500 that logged the stack trace server-side without leaking internals."*
 
 ### 1.5 Idempotent POST (issue #4)

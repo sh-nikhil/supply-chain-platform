@@ -7,8 +7,8 @@ import jakarta.validation.ConstraintValidatorContext;
 /**
  * Business rules per transaction type:
  *  - PURCHASE_ORDER:        quantity > 0, unitPrice and currency required
- *  - SHIPMENT:              quantity > 0
- *  - INVENTORY_ADJUSTMENT:  quantity != 0 (negative = stock written off)
+ *  - SHIPMENT:              quantity > 0, no unitPrice/currency
+ *  - INVENTORY_ADJUSTMENT:  quantity != 0 (negative = stock written off), no unitPrice/currency
  *
  * Errors are attached to the specific field (quantity / unitPrice / currency)
  * so the client gets "quantity: must be positive" instead of a vague object-level error.
@@ -35,11 +35,15 @@ public class TransactionRulesValidator implements ConstraintValidator<ValidTrans
                     valid = fail(ctx, "currency", "currency is required for PURCHASE_ORDER");
                 }
             }
-            case SHIPMENT -> valid &= requirePositiveQuantity(req, ctx);
+            case SHIPMENT -> {
+                valid &= requirePositiveQuantity(req, ctx);
+                valid &= rejectPricing(req, ctx);
+            }
             case INVENTORY_ADJUSTMENT -> {
                 if (req.quantity() == 0) {
                     valid = fail(ctx, "quantity", "quantity must not be 0 for INVENTORY_ADJUSTMENT");
                 }
+                valid &= rejectPricing(req, ctx);
             }
         }
         return valid;
@@ -50,6 +54,18 @@ public class TransactionRulesValidator implements ConstraintValidator<ValidTrans
             return fail(ctx, "quantity", "quantity must be positive for " + req.type());
         }
         return true;
+    }
+
+        /** Price fields only make sense for purchase orders; reject them on other types. */
+    private boolean rejectPricing(CreateTransactionRequest req, ConstraintValidatorContext ctx) {
+        boolean ok = true;
+        if (req.unitPrice() != null) {
+            ok = fail(ctx, "unitPrice", "unitPrice is only allowed for PURCHASE_ORDER");
+        }
+        if (req.currency() != null) {
+            ok = fail(ctx, "currency", "currency is only allowed for PURCHASE_ORDER");
+        }
+        return ok;
     }
 
     /** Adds an error message attached to one field, and returns false. */
