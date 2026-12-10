@@ -1,0 +1,29 @@
+spring:
+  application:
+    name: transaction-service
+
+  # ${ENV_VAR:default}: read from an environment variable, else use the local default.
+  # Same jar runs locally, in Docker, and on Kubernetes/RDS; only env vars change (12-factor).
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/supplychain}
+    username: ${DB_USERNAME:scp}
+    password: ${DB_PASSWORD:scp}
+
+  jpa:
+    hibernate:
+      ddl-auto: validate      # Hibernate never changes the schema; it only checks entities match it. Flyway owns the schema.
+    open-in-view: false       # close the DB session when the service layer ends, not after the HTTP response
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info  # only expose what we need; actuator can leak internals
+  endpoint:
+    health:
+      probes:
+        enabled: true         # /actuator/health/liveness and /readiness, used by Kubernetes in Phase 4
